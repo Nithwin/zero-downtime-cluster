@@ -19,7 +19,7 @@ func main() {
 
 func homeHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Zero DownTime Cluster API - v4"))
+	w.Write([]byte("Zero DownTime Cluster API - v3"))
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
@@ -33,5 +33,5 @@ func versionHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 
-	json.NewEncoder(w).Encode(map[string]string{"version": "v4"})
+	json.NewEncoder(w).Encode(map[string]string{"version": "v3"})
 }

@@ -19,6 +19,20 @@ spec:
     spec:
       containers:
         - name: api
-          image: ghcr.io/nithwin/zero-downtime-api:v4
+          image: ghcr.io/nithwin/zero-downtime-api:v3
           ports:
             - containerPort: 8080
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
