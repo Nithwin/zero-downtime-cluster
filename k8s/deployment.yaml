@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: zero-downtime-api
+
+spec:
+  replicas: 3
+
+  selector:
+    matchLabels:
+      app: zero-downtime-api
+
+  template:
+    metadata:
+      labels:
+        app: zero-downtime-api
+
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/nithwin/zero-downtime-api:v1
+          ports:
+            - containerPort: 8080

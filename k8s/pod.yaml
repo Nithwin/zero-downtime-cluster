@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Pod
+
+metadata:
+  name: zero-downtime-api
+  labels:
+    app: zero-downtime-api
+
+spec:
+  containers:
+    - name: api
+      image: ghcr.io/nithwin/zero-downtime-api:v1
+      ports:
+        - containerPort: 8080

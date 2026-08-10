@@ -1,0 +1,34 @@
+# Binaries and build artifacts
+/main
+/zero-downtime-cluster
+*.exe
+*.exe-bin
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Go workspace files
+go.work
+go.work.sum
+
+# IDE & Editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs
+*.log
+
+# OS metadata
+.DS_Store
+Thumbs.db
