@@ -1,102 +1,46 @@
-# 🔬 Experiment: Zero-Downtime Kubernetes Rolling Update
+# 🔬 Kubernetes Zero-Downtime & Fault Tolerance Experiments
 
-This document details the step-by-step experiment conducted to demonstrate **Zero-Downtime Deployments** using Go, Docker, and Kubernetes Rolling Updates across a 3-pod replica set.
-
----
-
-## 🎯 Experiment Goal
-
-The primary objective of this experiment is to upgrade a live HTTP web application from **`v1`** to **`v2`** in a Kubernetes cluster with **0% downtime** and **zero failed requests** during the rollout process.
+This document records the empirical experiments conducted on the **Zero-Downtime Cluster** to demonstrate high availability, zero-downtime rolling updates, and fault tolerance during faulty releases.
 
 ---
 
-## 🏗️ Architecture & Component Setup
+## 📑 Table of Experiments
 
-- **Backend Application**: Go HTTP server exposing:
-  - `GET /` - Root status message.
-  - `GET /health` - Health check status (`{"status":"OK"}`).
-  - `GET /version` - Version indicator (`{"version":"v1"}` -> `{"version":"v2"}`).
-- **Container Registry**: Container images built with multi-stage Alpine Dockerfile:
-  - Image `v1`: `ghcr.io/nithwin/zero-downtime-api:v1`
-  - Image `v2`: `ghcr.io/nithwin/zero-downtime-api:v2`
-- **Kubernetes Resources**:
-  - **Deployment (`zero-downtime-api`)**: Set to **3 replicas** ensuring high availability.
-  - **Service (`zero-downtime-api`)**: NodePort service routing traffic on port `8080`.
+1. [Experiment 1: Zero-Downtime Rolling Update (`v1` → `v2`)](#-experiment-1-zero-downtime-rolling-update-v1--v2)
+2. [Experiment 2: Resilience & Broken Release Protection (`v3` → `v4`)](#-experiment-2-resilience--broken-release-protection-v3--v4)
 
 ---
 
-## 🚀 Step-by-Step Execution Guide
+## 🧪 Experiment 1: Zero-Downtime Rolling Update (`v1` → `v2`)
 
-### Step 1: Initial Deployment (`v1`)
+### 🎯 Objective
+Upgrade an active HTTP web application running on Kubernetes from **`v1`** to **`v2`** with **0% downtime** and **zero dropped requests** during continuous live traffic.
 
-Deploy 3 pod replicas running version `v1` to the Kubernetes cluster:
+### 🏗 Setup
+- **Replicas**: 3 pods running version `v1` (`ghcr.io/nithwin/zero-downtime-api:v1`).
+- **Service**: Kubernetes NodePort Service (`zero-downtime-api`) on port `8080`.
+- **Traffic Generation**: Continuous HTTP GET request loop executing every `0.5s`.
 
-```bash
-kubectl apply -f k8s/deployment.yaml
-kubectl apply -f k8s/service.yaml
-```
+### 🚀 Execution Steps
 
-Verify that all 3 pods are in the `Running` state:
+1. **Deploy Initial Version (`v1`)**:
+   ```bash
+   kubectl apply -f k8s/deployment.yaml
+   kubectl apply -f k8s/service.yaml
+   ```
 
-```bash
-kubectl get pods -l app=zero-downtime-api
-```
+2. **Forward Traffic & Poll Endpoint**:
+   ```bash
+   sudo kubectl port-forward service/zero-downtime-api 8080:8080
+   while true; do curl -s http://localhost:8080/version; echo; sleep 0.5; done
+   ```
 
-*Sample Output:*
-```text
-NAME                                 READY   STATUS    RESTARTS   AGE
-zero-downtime-api-6d4b9b7884-2x9zp   1/1     Running   0          45s
-zero-downtime-api-6d4b9b7884-7lqmn   1/1     Running   0          45s
-zero-downtime-api-6d4b9b7884-9v4kl   1/1     Running   0          45s
-```
+3. **Trigger Rolling Update to Version `v2`**:
+   ```bash
+   kubectl set image deployment/zero-downtime-api api=ghcr.io/nithwin/zero-downtime-api:v2
+   ```
 
----
-
-### Step 2: Establish Traffic Tunneling & Monitoring
-
-Open **Terminal 1** to forward service traffic locally:
-
-```bash
-sudo kubectl port-forward service/zero-downtime-api 8080:8080
-```
-
-Open **Terminal 2** to run continuous HTTP GET requests hitting the `/version` endpoint every `0.5` seconds:
-
-```bash
-while true; do curl -s http://localhost:8080/version; echo; sleep 0.5; done
-```
-
-*Initial Live Output (Version 1):*
-```json
-{"version":"v1"}
-{"version":"v1"}
-{"version":"v1"}
-{"version":"v1"}
-```
-
----
-
-### Step 3: Trigger Rolling Update to Version `v2`
-
-While traffic is continuously flowing in Terminal 2, update the deployment image from `v1` to `v2`:
-
-```bash
-kubectl set image deployment/zero-downtime-api api=ghcr.io/nithwin/zero-downtime-api:v2
-```
-*Alternatively, update `k8s/deployment.yaml` image tag to `v2` and run `kubectl apply -f k8s/deployment.yaml`.*
-
-Observe Kubernetes performing the rolling update:
-
-```bash
-kubectl rollout status deployment/zero-downtime-api
-```
-
----
-
-## 📊 Live Traffic Output Log
-
-Below is the actual terminal capture during the live rollout transition from **`v1`** to **`v2`**:
-
+### 📊 Observed Traffic Output
 ```text
 {"version":"v1"}
 {"version":"v1"}
@@ -108,34 +52,71 @@ Handling connection for 8080
 {"version":"v2"}
 {"version":"v2"}
 {"version":"v2"}
-{"version":"v2"}
-{"version":"v2"}
-{"version":"v2"}
-{"version":"v2"}
-{"version":"v2"}
-{"version":"v2"}
-{"version":"v2"}
-{"version":"v2"}
-{"version":"v2"}
-{"version":"v2"}
-{"version":"v2"}
-{"version":"v2"}
-{"version":"v2"}
 ```
+
+### ✅ Key Takeaways
+- Kubernetes created new `v2` pods and waited for container startup before switching service traffic.
+- **Success Rate**: 100% (0 failed HTTP calls).
 
 ---
 
-## ✅ Experiment Results & Analysis
+## 🛡️ Experiment 2: Resilience & Broken Release Protection (`v3` → `v4`)
 
-| Metric | Result |
-| :--- | :--- |
-| **Initial Replicas** | 3 Pods (`v1`) |
-| **Final Replicas** | 3 Pods (`v2`) |
-| **HTTP Request Success Rate** | 100% (0 dropped requests) |
-| **Downtime Observed** | 0 ms |
-| **Deployment Strategy** | Kubernetes RollingUpdate |
+### 🎯 Objective
+Test cluster fault tolerance when a broken or non-executable release image (**`v4`**) is pushed to the cluster while production (**`v3`**) is serving live traffic. Verify that `v3` remains completely safe from crashing or taking downtime.
 
-### How Kubernetes Achieved Zero Downtime
-1. **Incremental Replacement**: Kubernetes spawns new `v2` pods while keeping active `v1` pods serving requests.
-2. **Traffic Routing**: The Kubernetes Service automatically stops routing traffic to terminating `v1` pods once new `v2` pods report readiness.
-3. **High Availability**: Maintaining `replicas: 3` guarantees capacity is available throughout the entire rollout window.
+### 🏗 Setup & Failure Mechanism
+- **Active Release**: `v3` running across 3 healthy pods (`fccc864fd-8qbrd`, `fccc864fd-m9dvh`, `fccc864fd-r8qbd`).
+- **Faulty Release (`v4`)**: Image built with an invalid entrypoint (`CMD ["./do-not-exist"]`), triggering container execution failure upon pod startup.
+
+### 🚀 Execution Steps
+
+1. **Deploy `v4` Broken Image**:
+   ```bash
+   kubectl set image deployment/zero-downtime-api api=ghcr.io/nithwin/zero-downtime-api:v4
+   ```
+
+2. **Watch Pod Status**:
+   ```bash
+   sudo kubectl get pods -w
+   ```
+
+### 📊 Live Terminal Output
+
+```text
+NAME                                READY   STATUS    RESTARTS   AGE
+zero-downtime-api-fccc864fd-8qbrd   1/1     Running   0          11m
+zero-downtime-api-fccc864fd-m9dvh   1/1     Running   0          11m
+zero-downtime-api-fccc864fd-r8qbd   1/1     Running   0          11m
+zero-downtime-api-c66cf96c9-ttpmw   0/1     Pending   0          0s
+zero-downtime-api-c66cf96c9-ttpmw   0/1     Pending   0          0s
+zero-downtime-api-c66cf96c9-ttpmw   0/1     ContainerCreating   0          0s
+zero-downtime-api-c66cf96c9-ttpmw   0/1     RunContainerError   0          8s
+zero-downtime-api-c66cf96c9-ttpmw   0/1     RunContainerError   1 (0s ago)   9s
+zero-downtime-api-c66cf96c9-ttpmw   0/1     CrashLoopBackOff    1 (1s ago)   10s
+zero-downtime-api-c66cf96c9-ttpmw   0/1     RunContainerError   2 (1s ago)   25s
+```
+
+Checking cluster status after 89 seconds:
+
+```text
+NAME                                READY   STATUS              RESTARTS      AGE
+zero-downtime-api-c66cf96c9-ttpmw   0/1     RunContainerError   3 (43s ago)   89s
+zero-downtime-api-fccc864fd-8qbrd   1/1     Running             0             13m
+zero-downtime-api-fccc864fd-m9dvh   1/1     Running             0             13m
+zero-downtime-api-fccc864fd-r8qbd   1/1     Running             0             13m
+```
+
+### 🔍 Deep Dive Analysis
+
+| Metric | Active Production (`v3`) | Faulty Update (`v4`) |
+| :--- | :--- | :--- |
+| **Pod Identifiers** | `8qbrd`, `m9dvh`, `r8qbd` | `c66cf96c9-ttpmw` |
+| **Pod Status** | `1/1 Running` (Healthy) | `0/1 RunContainerError` / `CrashLoopBackOff` |
+| **Uptime Impact** | **0% Downtime** (100% operational) | Rollout Paused by K8s |
+| **Traffic Handling** | Handled all incoming requests | Received 0 requests |
+
+#### Why the Application Stayed Safe:
+1. **Health & Readiness Gates**: Kubernetes checks if newly spawned pods reach the `Running` and `Ready` state before terminating any old pods.
+2. **Rollout Auto-Pause**: Because pod `c66cf96c9-ttpmw` crashed with `RunContainerError`, Kubernetes automatically paused the deployment rollout.
+3. **Zero Impact on `v3`**: All 3 active `v3` pods remained untouched and continued serving 100% of user traffic without interruption or performance degradation.

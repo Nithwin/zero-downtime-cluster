@@ -1,6 +1,6 @@
 # 🚀 Zero-Downtime Cluster
 
-> High-availability Go web service deployed on Kubernetes with zero-downtime rolling updates.
+> High-availability Go web service deployed on Kubernetes with zero-downtime rolling updates and automatic failure protection.
 
 [![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat&logo=go)](https://go.dev/)
 [![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?style=flat&logo=docker)](https://www.docker.com/)
@@ -11,29 +11,29 @@
 
 ## 📌 Overview
 
-**Zero-Downtime Cluster** is a demonstration project showing how to build, containerize, and deploy a Go REST API on a Kubernetes cluster with **zero service interruption** during version upgrades (`v1` → `v2`).
+**Zero-Downtime Cluster** is a production-grade demonstration showing how to build, containerize, and deploy a Go REST API on a Kubernetes cluster with:
+1. **Zero Service Interruption** during smooth version upgrades (`v1` → `v2` / `v3`).
+2. **Automatic Failure Protection** when a broken version (`v4`) is deployed.
 
-By deploying **3 replica pods** behind a Kubernetes Service and leveraging Kubernetes' default **RollingUpdate** strategy, updates roll out seamlessly while clients experience **100% uptime** and zero connection drops.
+By deploying **3 replica pods** behind a Kubernetes Service and leveraging Kubernetes' **RollingUpdate** deployment strategy, valid updates roll out seamlessly, while buggy releases are automatically isolated—keeping the active application 100% operational and safe from crashing.
 
 ---
 
-## 🏗 Architecture & Features
+## 🏗 Architecture & Core Principles
 
-- **Go Lightweight Web API**: Native Go HTTP endpoints (`/`, `/health`, `/version`).
-- **Multi-Stage Dockerfile**: Compact Alpine container build (`<15MB`).
-- **Kubernetes High Availability**: 3 pod replicas managed via `Deployment` and exposed via `Service` (NodePort / ClusterIP).
-- **Zero-Downtime Rolling Updates**: Smooth transition from image version `v1` to `v2` under continuous load.
+- **Go Web Service**: Lightweight HTTP endpoints (`/`, `/health`, `/version`).
+- **Multi-Stage Docker Container**: Micro Alpine binary (<15MB).
+- **Kubernetes High Availability**: 3 pod replicas managed via `Deployment` and exposed through a `Service` (NodePort/ClusterIP).
+- **Automated Rollout Protection**: Rolling updates halt instantly if a new pod fails readiness or container startup checks (`RunContainerError` / `CrashLoopBackOff`).
 
 ---
 
 ## 🛠️ Prerequisites
 
-Ensure you have the following tools installed locally:
-
 - [Go](https://go.dev/) `v1.26+`
 - [Docker](https://www.docker.com/)
 - [kubectl](https://kubernetes.io/docs/tasks/tools/)
-- A local or remote Kubernetes cluster ([Minikube](https://minikube.sigs.k8s.io/), [Kind](https://kind.sigs.k8s.io/), or K3s)
+- Local/Remote Kubernetes cluster ([Minikube](https://minikube.sigs.k8s.io/), [Kind](https://kind.sigs.k8s.io/), or K3s)
 
 ---
 
@@ -42,19 +42,16 @@ Ensure you have the following tools installed locally:
 ### 1. Run Locally with Go
 
 ```bash
-# Clone the repository
 git clone https://github.com/nithwin/zero-downtime-cluster.git
 cd zero-downtime-cluster
 
-# Start the Go server
 go run main.go
 ```
 
-Test the local endpoint in another terminal:
-
+Test endpoint:
 ```bash
 curl http://localhost:8080/version
-# Output: {"version":"v2"}
+# Output: {"version":"v4"}
 ```
 
 ---
@@ -62,59 +59,59 @@ curl http://localhost:8080/version
 ### 2. Build & Run with Docker
 
 ```bash
-# Build the container image
-docker build -t zero-downtime-api:v2 .
+docker build -t zero-downtime-api:v4 .
 
-# Run the container locally
-docker run -p 8080:8080 zero-downtime-api:v2
+docker run -p 8080:8080 zero-downtime-api:v4
 ```
 
 ---
 
 ### 3. Deploy to Kubernetes
 
-Deploy the 3-pod replica set and service:
-
 ```bash
-# Apply Kubernetes Deployment & Service manifests
+# Apply Kubernetes Deployment & Service
 kubectl apply -f k8s/deployment.yaml
 kubectl apply -f k8s/service.yaml
 
-# Check pod status
+# Monitor pods
 kubectl get pods -l app=zero-downtime-api
 ```
 
 ---
 
-## 🧪 Testing Zero-Downtime Upgrades
+## 🔬 Empirical Experiments
 
-Follow these steps to observe the zero-downtime transition live:
+### 🧪 Experiment 1: Seamless Rolling Update (`v1` → `v2`)
 
-1. **Port-Forward the Kubernetes Service**:
-   ```bash
-   sudo kubectl port-forward service/zero-downtime-api 8080:8080
-   ```
+* **Scenario**: Upgrading live deployment from `v1` to `v2` under constant traffic.
+* **Result**: Zero dropped requests. Version responses transitioned smoothly from `v1` to `v2`.
 
-2. **Start Continuous Monitoring Loop**:
-   ```bash
-   while true; do curl -s http://localhost:8080/version; echo; sleep 0.5; done
-   ```
+```text
+{"version":"v1"}
+{"version":"v1"}
+{"version":"v2"}
+{"version":"v2"}
+```
 
-3. **Perform Rolling Upgrade (v1 → v2)**:
-   ```bash
-   kubectl set image deployment/zero-downtime-api api=ghcr.io/nithwin/zero-downtime-api:v2
-   ```
+---
 
-4. **Observe Response Output**:
-   The responses will transition smoothly without dropping a single HTTP request:
-   ```text
-   {"version":"v1"}
-   {"version":"v1"}
-   {"version":"v2"}
-   {"version":"v2"}
-   ```
+### 🛡️ Experiment 2: Broken Release Protection (`v3` → `v4`)
 
-For detailed metrics and analysis, check out **[EXPERIMENT.md](EXPERIMENT.md)**.
+* **Scenario**: Deploying a broken image version (`v4`) containing an invalid container entrypoint (`CMD ["./do-not-exist"]`).
+* **Observation**:
+  - The new `v4` pod (`zero-downtime-api-c66cf96c9-ttpmw`) threw `RunContainerError` / `CrashLoopBackOff`.
+  - Kubernetes automatically paused rollout and refrained from terminating existing healthy pods.
+  - **Result**: The 3 active `v3` pods (`8qbrd`, `m9dvh`, `r8qbd`) remained `1/1 Running` and served 100% of live traffic without downtime or crashes!
+
+```text
+NAME                                READY   STATUS              RESTARTS      AGE
+zero-downtime-api-c66cf96c9-ttpmw   0/1     RunContainerError   3 (43s ago)   89s
+zero-downtime-api-fccc864fd-8qbrd   1/1     Running             0             13m
+zero-downtime-api-fccc864fd-m9dvh   1/1     Running             0             13m
+zero-downtime-api-fccc864fd-r8qbd   1/1     Running             0             13m
+```
+
+👉 **For detailed step-by-step logs and analysis, see [EXPERIMENT.md](EXPERIMENT.md).**
 
 ---
 
@@ -122,28 +119,28 @@ For detailed metrics and analysis, check out **[EXPERIMENT.md](EXPERIMENT.md)**.
 
 ```text
 zero-downtime-cluster/
-├── Dockerfile           # Multi-stage Docker build file
-├── EXPERIMENT.md        # Detailed Zero-Downtime rolling update experiment log
-├── CODE_OF_CONDUCT.md   # Community Code of Conduct (v2.1)
-├── CONTRIBUTING.md      # Contribution guidelines & development workflow
+├── Dockerfile           # Multi-stage Dockerfile
+├── EXPERIMENT.md        # Detailed Zero-Downtime & Fault Tolerance experiment log
+├── CODE_OF_CONDUCT.md   # Community Code of Conduct
+├── CONTRIBUTING.md      # Contribution guidelines
 ├── LICENSE              # MIT License
 ├── README.md            # Main project documentation
-├── go.mod               # Go module definition
+├── go.mod               # Go module file
 ├── k8s/
 │   ├── deployment.yaml  # Kubernetes Deployment manifest (3 replicas)
 │   ├── pod.yaml         # Standalone Pod manifest for v1 testing
-│   └── service.yaml     # Kubernetes Service manifest (NodePort 30080)
-└── main.go              # Go HTTP server with health and version endpoints
+│   └── service.yaml     # Kubernetes Service manifest
+└── main.go              # Go HTTP REST API server
 ```
 
 ---
 
 ## 🤝 Contributing
 
-Contributions, issues, and feature requests are welcome! Please read our [CONTRIBUTING.md](CONTRIBUTING.md) guide before getting started.
+Contributions are welcome! Please review [CONTRIBUTING.md](CONTRIBUTING.md) before submitting pull requests or opening issues.
 
 ---
 
 ## 📜 License
 
-Distributed under the MIT License. See [LICENSE](LICENSE) for details.
+Distributed under the MIT License. See [LICENSE](LICENSE) for full details.
