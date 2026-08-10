@@ -135,6 +135,19 @@ zero-downtime-cluster/
 
 ---
 
+## 🏁 Project Conclusion & Next Steps
+
+### 🎯 Key Outcomes Achieved
+- **Zero-Downtime Resilience**: Proven via local Kubernetes cluster experiments (`v1` → `v2` rolling update).
+- **Fault-Tolerant Deployment Isolation**: Validated automatic isolation of faulty builds (`v4` missing binary execution failure) without affecting active production traffic (`v3`).
+- **Cost-Effective Local Validation**: Simulated enterprise-grade cloud Kubernetes behavior locally (via Minikube/Docker) without requiring paid cloud infrastructure or credit cards.
+
+### 🗺️ Future Roadmap & Next Learning Milestones
+- **Infrastructure as Code (IaC)**: Learning **Terraform** to automate infrastructure provisioning.
+- **Google Cloud Skill Boosts**: Transitioning to hands-on Google Cloud Skill Boost labs to gain practical Terraform experience and earn verified Google Cloud Terraform skill badges as proof of proficiency.
+
+---
+
 ## 🤝 Contributing
 
 Contributions are welcome! Please review [CONTRIBUTING.md](CONTRIBUTING.md) before submitting pull requests or opening issues.
