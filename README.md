@@ -5,6 +5,7 @@
 [![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat&logo=go)](https://go.dev/)
 [![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?style=flat&logo=docker)](https://www.docker.com/)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-RollingUpdate-326CE5?style=flat&logo=kubernetes)](https://kubernetes.io/)
+[![Google Cloud Terraform Badge](https://img.shields.io/badge/Google%20Cloud-Terraform%20Skill%20Badge-4285F4?style=flat&logo=googlecloud&logoColor=white)](https://www.skills.google/public_profiles/dda6f2ac-6026-4ef3-83ca-4d45bda4577f/badges/26611351)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ---
@@ -135,16 +136,45 @@ zero-downtime-cluster/
 
 ---
 
-## 🏁 Project Conclusion & Next Steps
+## 🏁 Project Vision, Conclusion & Verified Terraform Certification
 
-### 🎯 Key Outcomes Achieved
-- **Zero-Downtime Resilience**: Proven via local Kubernetes cluster experiments (`v1` → `v2` rolling update).
-- **Fault-Tolerant Deployment Isolation**: Validated automatic isolation of faulty builds (`v4` missing binary execution failure) without affecting active production traffic (`v3`).
-- **Cost-Effective Local Validation**: Simulated enterprise-grade cloud Kubernetes behavior locally (via Minikube/Docker) without requiring paid cloud infrastructure or credit cards.
+### 💡 Project Vision & Architecture Pivot
+The original objective of this project was to provision and host a high-availability Go microservice application directly on **Google Cloud Platform (GCP)** using **Terraform (Infrastructure as Code)** and **Google Kubernetes Engine (GKE)**.
 
-### 🗺️ Future Roadmap & Next Learning Milestones
-- **Infrastructure as Code (IaC)**: Learning **Terraform** to automate infrastructure provisioning.
-- **Google Cloud Skill Boosts**: Transitioning to hands-on Google Cloud Skill Boost labs to gain practical Terraform experience and earn verified Google Cloud Terraform skill badges as proof of proficiency.
+To avoid incurring personal cloud infrastructure costs and requiring credit card billing, the project strategy was executed in two complementary parts:
+1. **Local Kubernetes Validation**: The zero-downtime rolling updates (`v1` → `v2`) and failure isolation mechanisms (`v3` → `v4`) were tested and verified locally using Docker and Kubernetes.
+2. **Terraform & GCP Skills Mastery**: Terraform provisioning and GCP cloud skills were mastered and verified separately through Google Cloud Skills Boost labs.
+
+---
+
+### 🏆 Verified Google Cloud Skill Badge
+
+- **Badge Name**: Build Infrastructure with Terraform on Google Cloud
+- **Issuing Platform**: Google Cloud Skills Boost
+- **Public Profile Badge Verification**: [View Official Google Skill Badge](https://www.skills.google/public_profiles/dda6f2ac-6026-4ef3-83ca-4d45bda4577f/badges/26611351)
+
+[![Build Infrastructure with Terraform on Google Cloud](https://img.shields.io/badge/Google%20Cloud-Build%20Infrastructure%20with%20Terraform-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white)](https://www.skills.google/public_profiles/dda6f2ac-6026-4ef3-83ca-4d45bda4577f/badges/26611351)
+
+#### Skills Verified by this Certification:
+- **Infrastructure as Code (IaC)**: Writing declarative HCL configurations for resource management.
+- **Google Cloud Resource Provisioning**: Automating Compute Engine instances, VPC networks, Cloud Storage, and Firewall rules.
+- **State Management**: Managing local state and remote backends (`gcs` Cloud Storage buckets).
+- **Terraform Modules**: Structuring reusable, modular Terraform code.
+
+---
+
+### 📘 How to Earn this Skill Badge (Step-by-Step)
+
+Google Cloud Skills Boost provides temporary GCP sandbox credentials during labs, allowing you to complete hands-on Terraform training without needing a personal credit card or billing account.
+
+1. **Sign Up**: Register on [Google Cloud Skills Boost](https://www.cloudskillsboost.google/).
+2. **Enroll in Quest**: Enroll in the **[Build Infrastructure with Terraform on Google Cloud](https://www.cloudskillsboost.google/quests/159)** skill badge quest.
+3. **Complete Hands-on Labs**:
+   - Practice initializing (`terraform init`), planning (`terraform plan`), and applying (`terraform apply`) configurations.
+   - Configure remote state backends using Google Cloud Storage (`gcs`).
+   - Construct reusable custom Terraform modules.
+4. **Pass the Challenge Lab**: Successfully complete the final unguided Challenge Lab where you independently write and deploy Terraform code against automated grading checks.
+5. **Publish Your Verified Badge**: Once completed, unlock the badge on your [Public Google Skills Profile](https://www.skills.google/public_profiles/dda6f2ac-6026-4ef3-83ca-4d45bda4577f/badges/26611351).
 
 ---
 
